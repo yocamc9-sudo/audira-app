@@ -1,0 +1,44 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip proyek (kalau ada file .zip di repo)
+        run: |
+          shopt -s nullglob
+          for z in *.zip; do
+            rm -rf /tmp/x && mkdir -p /tmp/x
+            unzip -q -o "$z" -d /tmp/x
+            d=$(ls -A /tmp/x)
+            if [ "$(echo "$d" | wc -l)" = 1 ] && [ -d "/tmp/x/$d" ]; then
+              cp -a "/tmp/x/$d/." .
+            else
+              cp -a /tmp/x/. .
+            fi
+          done
+          ls -la
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Audira-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
